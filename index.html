@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess the Number</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+
+        :root {
+            --background-color: #f0eefc;
+            --particle-color: #d1b4ff;
+            --card-background: #fff;
+            --text-color: #1f2937;
+            --secondary-text-color: #4b5563;
+            --input-border: #d1d5db;
+            --guess-text-color: #4b5563;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .dark {
+            --background-color: #0d0f1a;
+            --particle-color: #4a3e66;
+            --card-background: #1a1e2b;
+            --text-color: #f3f4f6;
+            --secondary-text-color: #d1d5db;
+            --input-border: #4b5563;
+            --guess-text-color: #d1d5db;
+            --shadow-color: rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            transition: background-color 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .particle {
+            position: absolute;
+            background-color: var(--particle-color);
+            border-radius: 50%;
+            opacity: 0.6;
+            animation: move-particles 15s infinite ease-in-out;
+        }
+        @keyframes move-particles {
+            0% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(25vw, -5vh) scale(1.1); }
+            50% { transform: translate(50vw, 10vh) scale(1.2); }
+            75% { transform: translate(75vw, -10vh) scale(1.1); }
+            100% { transform: translate(100vw, 5vh) scale(1); }
+        }
+
+        .pulsate {
+            animation: pulsate-animation 1s ease-in-out infinite;
+        }
+
+        @keyframes pulsate-animation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.01); }
+            100% { transform: scale(1); }
+        }
+
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .button-shadow-1:hover { box-shadow: 0 4px 15px rgba(59, 130, 246, 0.5); }
+        .button-shadow-2:hover { box-shadow: 0 4px 15px rgba(234, 179, 8, 0.5); }
+        .button-shadow-3:hover { box-shadow: 0 4px 15px rgba(34, 197, 94, 0.5); }
+        .button-shadow-4:hover { box-shadow: 0 4px 15px rgba(107, 114, 128, 0.5); }
+
+        #visualizer-bar-container {
+            height: 10px;
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+
+        .dark #visualizer-bar-container { background-color: #4b5563; }
+
+        #visualizer-bar {
+            height: 100%;
+            background-color: #3b82f6;
+            transition: all 0.5s ease;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4 transition-colors duration-300">
+    <div class="particles"></div>
+    <div class="relative bg-[var(--card-background)] rounded-3xl shadow-xl p-8 max-w-sm w-full text-center transition-colors duration-300">
+        <button id="modeToggle" class="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200">
+            <svg id="sunIcon" class="w-6 h-6 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zM10 16a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM4.304 4.304a1 1 0 011.414 0l.707.707a1 1 0 01-1.414 1.414l-.707-.707a1 1 0 010-1.414zM14.293 14.293a1 1 0 011.414 0l.707.707a1 1 0 01-1.414 1.414l-.707-.707a1 1 0 010-1.414zM2 10a1 1 0 011-1h1a1 1 0 110 2H3a1 1 0 01-1-1zM16 10a1 1 0 011-1h1a1 1 0 110 2h-1a1 1 0 01-1-1zM4.304 15.696a1 1 0 010-1.414l.707-.707a1 1 0 011.414 1.414l-.707.707a1 1 0 01-1.414 0zM14.293 5.707a1 1 0 010-1.414l.707-.707a1 1 0 011.414 1.414l-.707.707a1 1 0 01-1.414 0z"></path>
+            </svg>
+            <svg id="moonIcon" class="w-6 h-6 text-gray-800 hidden" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M17.293 13.593A8 8 0 0110 18a8 8 0 01-8-8c0-2.348 1.05-4.437 2.707-5.895A5.002 5.002 0 0010 15a5.002 5.002 0 007.293-6.407z"></path>
+            </svg>
+        </button>
+
+        <h1 class="text-3xl font-bold text-[var(--text-color)] mb-4 transition-colors duration-300">Guess the Number</h1>
+        
+        <div class="flex flex-col items-center space-y-2 mb-4 text-[var(--guess-text-color)] transition-colors duration-300">
+            <p id="highScoreDisplay" class="text-sm">High Score: N/A</p>
+            <p id="guessCounter" class="text-sm">Guesses: 0/15</p>
+            <p id="streakCounter" class="text-sm">Winning Streak: 0</p>
+            <div id="playerStats" class="text-sm text-center">
+                <p id="totalGames">Total Games: 0</p>
+                <p id="totalWins">Total Wins: 0</p>
+                <p id="winPercentage">Win Percentage: 0%</p>
+            </div>
+        </div>
+
+        <p class="text-[var(--secondary-text-color)] mb-2 transition-colors duration-300">Choose your number range:</p>
+        <div class="flex space-x-2 mb-4">
+            <input type="number" id="minRange" value="1" class="w-1/2 px-4 py-2 border border-[var(--input-border)] rounded-full text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 bg-[var(--card-background)] text-[var(--text-color)]" placeholder="Min">
+            <input type="number" id="maxRange" value="1000" class="w-1/2 px-4 py-2 border border-[var(--input-border)] rounded-full text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 bg-[var(--card-background)] text-[var(--text-color)]" placeholder="Max">
+        </div>
+        <p class="text-[var(--secondary-text-color)] mb-6 transition-colors duration-300"><span id="rangeDisplay">I'm thinking of a number between 1 and 1000.</span> Can you guess it?</p>
+        
+        <div id="visualizer-bar-container" class="my-4">
+            <div id="visualizer-bar" style="width: 100%; margin-left: 0;"></div>
+        </div>
+
+        <div class="space-y-4">
+            <input type="number" id="guessInput" class="w-full px-4 py-3 border border-[var(--input-border)] rounded-full text-center text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200 bg-[var(--card-background)] text-[var(--text-color)]" placeholder="Enter your guess">
+            
+            <button id="guessButton" class="w-full bg-blue-600 text-white font-bold py-3 rounded-full shadow-lg hover:bg-blue-700 transition duration-300 transform hover:scale-105 button-shadow-1">
+                Guess
+            </button>
+            
+            <button id="hintButton" class="w-full bg-yellow-500 text-white font-bold py-3 rounded-full shadow-lg hover:bg-yellow-600 transition duration-300 transform hover:scale-105 button-shadow-2">
+                Get a Hint
+            </button>
+
+            <p id="message" class="text-[var(--text-color)] text-lg font-semibold mt-4 transition-colors duration-300"></p>
+        </div>
+        
+        <div id="controls" class="mt-6 hidden space-y-2">
+            <button id="newGameButton" class="w-full bg-green-500 text-white font-bold py-3 rounded-full shadow-lg hover:bg-green-600 transition duration-300 transform hover:scale-105 button-shadow-3">
+                Play Again
+            </button>
+            <button id="giveUpButton" class="w-full bg-red-500 text-white font-bold py-3 rounded-full shadow-lg hover:bg-red-600 transition duration-300 transform hover:scale-105">
+                Give Up
+            </button>
+            <button id="resetHighScoreButton" class="w-full bg-gray-500 text-white font-bold py-3 rounded-full shadow-lg hover:bg-gray-600 transition duration-300 transform hover:scale-105 button-shadow-4">
+                Reset High Score
+            </button>
+        </div>
+
+        <div id="guessHistory" class="mt-6 text-left">
+            <h3 class="font-semibold text-[var(--text-color)] transition-colors duration-300">Your Guesses:</h3>
+            <ul class="list-disc list-inside space-y-1 text-[var(--guess-text-color)] mt-2 transition-colors duration-300" id="guessHistoryList"></ul>
+        </div>
+        <div class="mt-6">
+            <button id="resetStatsButton" class="w-full bg-gray-500 text-white font-bold py-3 rounded-full shadow-lg hover:bg-gray-600 transition duration-300 transform hover:scale-105 button-shadow-4">
+                Reset All Stats
+            </button>
+        </div>
+    </div>
+    
+    <div id="modal-container" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-[var(--card-background)] rounded-xl shadow-2xl p-8 max-w-xs text-center transform scale-95 transition-transform duration-300">
+            <h2 id="modal-title" class="text-2xl font-bold text-[var(--text-color)] mb-4"></h2>
+            <p id="modal-message" class="text-[var(--secondary-text-color)] mb-6"></p>
+            <button id="modal-close" class="w-full bg-blue-600 text-white font-bold py-3 rounded-full hover:bg-blue-700 transition duration-200">
+                OK
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const guessInput = document.getElementById('guessInput');
+        const guessButton = document.getElementById('guessButton');
+        const hintButton = document.getElementById('hintButton');
+        const newGameButton = document.getElementById('newGameButton');
+        const giveUpButton = document.getElementById('giveUpButton');
+        const resetHighScoreButton = document.getElementById('resetHighScoreButton');
+        const resetStatsButton = document.getElementById('resetStatsButton');
+        const minRangeInput = document.getElementById('minRange');
+        const maxRangeInput = document.getElementById('maxRange');
+        const message = document.getElementById('message');
+        const controls = document.getElementById('controls');
+        const highScoreDisplay = document.getElementById('highScoreDisplay');
+        const guessCounterDisplay = document.getElementById('guessCounter');
+        const streakCounterDisplay = document.getElementById('streakCounter');
+        const guessHistoryList = document.getElementById('guessHistoryList');
+        const modalContainer = document.getElementById('modal-container');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseButton = document.getElementById('modal-close');
+        const rangeDisplay = document.getElementById('rangeDisplay');
+        const modeToggle = document.getElementById('modeToggle');
+        const sunIcon = document.getElementById('sunIcon');
+        const moonIcon = document.getElementById('moonIcon');
+        const totalGamesDisplay = document.getElementById('totalGames');
+        const totalWinsDisplay = document.getElementById('totalWins');
+        const winPercentageDisplay = document.getElementById('winPercentage');
+        const visualizerBar = document.getElementById('visualizer-bar');
+        const particlesContainer = document.querySelector('.particles');
+
+        const GUESS_LIMIT = 15;
+
+        let secretNumber;
+        let guesses = 0;
+        let highScore = Infinity;
+        let minNumber = 1;
+        let maxNumber = 1000;
+        let currentMin = 1;
+        let currentMax = 1000;
+        let lastGuessDistance = Infinity;
+        let winningStreak = 0;
+        let totalGames = 0;
+        let totalWins = 0;
+
+        function showMessage(msg, color) {
+            message.textContent = msg;
+            message.className = `text-lg font-semibold mt-4 ${color}`;
+        }
+        
+        function showModal(title, msg) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = msg;
+            modalContainer.classList.remove('hidden');
+            setTimeout(() => {
+                modalContainer.querySelector('div').classList.remove('scale-95');
+            }, 10);
+        }
+        
+        function loadHighScore() {
+            try {
+                const storedScore = localStorage.getItem(`highScore-${minNumber}-${maxNumber}`);
+                if (storedScore !== null) {
+                    highScore = parseInt(storedScore, 10);
+                }
+            } catch (e) {
+                console.error("Could not load high score from localStorage:", e);
+            }
+        }
+
+        function saveHighScore() {
+            try {
+                if (guesses < highScore) {
+                    highScore = guesses;
+                    localStorage.setItem(`highScore-${minNumber}-${maxNumber}`, highScore);
+                }
+            } catch (e) {
+                console.error("Could not save high score to localStorage:", e);
+            }
+        }
+        
+        function loadStreak() {
+            try {
+                const storedStreak = localStorage.getItem('winningStreak');
+                if (storedStreak !== null) {
+                    winningStreak = parseInt(storedStreak, 10);
+                }
+            } catch (e) {
+                console.error("Could not load winning streak from localStorage:", e);
+            }
+        }
+
+        function saveStreak() {
+            try {
+                localStorage.setItem('winningStreak', winningStreak);
+            } catch (e) {
+                console.error("Could not save winning streak to localStorage:", e);
+            }
+        }
+        
+        function loadStats() {
+            try {
+                const storedGames = localStorage.getItem('totalGames');
+                const storedWins = localStorage.getItem('totalWins');
+                if (storedGames !== null) {
+                    totalGames = parseInt(storedGames, 10);
+                }
+                if (storedWins !== null) {
+                    totalWins = parseInt(storedWins, 10);
+                }
+            } catch (e) {
+                console.error("Could not load stats from localStorage:", e);
+            }
+        }
+
+        function saveStats() {
+            try {
+                localStorage.setItem('totalGames', totalGames);
+                localStorage.setItem('totalWins', totalWins);
+            } catch (e) {
+                console.error("Could not save stats to localStorage:", e);
+            }
+        }
+
+        function updateHighScoreDisplay() {
+            if (highScore === Infinity) {
+                highScoreDisplay.textContent = 'High Score: N/A';
+            } else {
+                highScoreDisplay.textContent = `High Score: ${highScore} guesses`;
+            }
+        }
+
+        function updateStreakDisplay() {
+            streakCounterDisplay.textContent = `Winning Streak: ${winningStreak}`;
+        }
+        
+        function updateStatsDisplay() {
+            totalGamesDisplay.textContent = `Total Games: ${totalGames}`;
+            totalWinsDisplay.textContent = `Total Wins: ${totalWins}`;
+            const winPercentage = totalGames === 0 ? 0 : Math.round((totalWins / totalGames) * 100);
+            winPercentageDisplay.textContent = `Win Percentage: ${winPercentage}%`;
+        }
+
+        function updateVisualizer() {
+            const rangeWidth = maxNumber - minNumber;
+            const currentRangeWidth = currentMax - currentMin;
+            const newWidth = (currentRangeWidth / rangeWidth) * 100;
+            const newMargin = ((currentMin - minNumber) / rangeWidth) * 100;
+            visualizerBar.style.width = `${newWidth}%`;
+            visualizerBar.style.marginLeft = `${newMargin}%`;
+        }
+        
+        function createParticles() {
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.width = `${Math.random() * 5 + 5}px`;
+                particle.style.height = particle.style.width;
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                particle.style.animationDelay = `${Math.random() * -15}s`;
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        function newGame() {
+            minNumber = parseInt(minRangeInput.value, 10);
+            maxNumber = parseInt(maxRangeInput.value, 10);
+
+            if (isNaN(minNumber) || isNaN(maxNumber) || minNumber >= maxNumber) {
+                showModal("Invalid Range", "Please enter a valid range where the minimum number is less than the maximum number.");
+                return;
+            }
+
+            totalGames++;
+            saveStats();
+            updateStatsDisplay();
+
+            currentMin = minNumber;
+            currentMax = maxNumber;
+
+            rangeDisplay.textContent = `I'm thinking of a number between ${minNumber} and ${maxNumber}.`;
+            secretNumber = Math.floor(Math.random() * (maxNumber - minNumber + 1)) + minNumber;
+            guesses = 0;
+            lastGuessDistance = Infinity;
+            showMessage('', '');
+            guessInput.value = '';
+            guessInput.disabled = false;
+            guessButton.disabled = false;
+            hintButton.disabled = false;
+            giveUpButton.disabled = false;
+            controls.classList.add('hidden');
+            giveUpButton.classList.remove('hidden');
+            guessCounterDisplay.textContent = `Guesses: 0/${GUESS_LIMIT}`;
+            guessHistoryList.innerHTML = '';
+            loadHighScore();
+            updateHighScoreDisplay();
+            loadStreak();
+            updateStreakDisplay();
+            updateVisualizer();
+        }
+
+        function resetHighScore() {
+            highScore = Infinity;
+            localStorage.removeItem(`highScore-${minNumber}-${maxNumber}`);
+            updateHighScoreDisplay();
+            showModal('High Score Reset', 'Your high score for this range has been reset!');
+        }
+        
+        function resetAllStats() {
+            localStorage.clear();
+            highScore = Infinity;
+            winningStreak = 0;
+            totalGames = 0;
+            totalWins = 0;
+            updateHighScoreDisplay();
+            updateStreakDisplay();
+            updateStatsDisplay();
+            showModal('Stats Reset', 'All your game stats and high scores have been reset!');
+        }
+
+        function checkGuess() {
+            const userGuess = parseInt(guessInput.value, 10);
+
+            if (isNaN(userGuess) || userGuess < minNumber || userGuess > maxNumber) {
+                showMessage(`Please enter a number between ${minNumber} and ${maxNumber}.`, 'text-red-500');
+                return;
+            }
+
+            guesses++;
+            guessCounterDisplay.textContent = `Guesses: ${guesses}/${GUESS_LIMIT}`;
+
+            const historyItem = document.createElement('li');
+            const currentGuessDistance = Math.abs(secretNumber - userGuess);
+            
+            if (userGuess === secretNumber) {
+                historyItem.textContent = `${userGuess} - Correct!`;
+                showMessage(`You got it! It took you ${guesses} guesses.`, 'text-green-600');
+                saveHighScore();
+                updateHighScoreDisplay();
+                winningStreak++;
+                saveStreak();
+                updateStreakDisplay();
+                totalWins++;
+                saveStats();
+                updateStatsDisplay();
+                showModal('Congratulations!', `You guessed the number ${secretNumber} in ${guesses} tries! Your streak is now ${winningStreak}.`);
+                
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+
+                guessInput.disabled = true;
+                guessButton.disabled = true;
+                hintButton.disabled = true;
+                giveUpButton.disabled = true;
+                giveUpButton.classList.add('hidden');
+                controls.classList.remove('hidden');
+                message.classList.add('pulsate');
+                currentMin = secretNumber;
+                currentMax = secretNumber;
+                updateVisualizer();
+            } else if (guesses >= GUESS_LIMIT) {
+                historyItem.textContent = `${userGuess} - Too high`;
+                showMessage(`Game over! The number was ${secretNumber}.`, 'text-red-600');
+                winningStreak = 0;
+                saveStreak();
+                updateStreakDisplay();
+                showModal('Game Over', `You reached the guess limit. The number was ${secretNumber}.`);
+                guessInput.disabled = true;
+                guessButton.disabled = true;
+                hintButton.disabled = true;
+                giveUpButton.disabled = true;
+                controls.classList.remove('hidden');
+            } else {
+                let feedback = '';
+                if (guesses > 1) {
+                    if (currentGuessDistance < lastGuessDistance) {
+                        feedback = 'Getting warmer!';
+                    } else if (currentGuessDistance > lastGuessDistance) {
+                        feedback = 'Getting colder!';
+                    } else {
+                        feedback = 'Staying the same distance!';
+                    }
+                }
+                
+                if (userGuess > secretNumber) {
+                    historyItem.textContent = `${userGuess} - Too high`;
+                    showMessage(`Too high! ${feedback}`, 'text-yellow-600');
+                    currentMax = userGuess - 1;
+                } else {
+                    historyItem.textContent = `${userGuess} - Too low`;
+                    showMessage(`Too low! ${feedback}`, 'text-yellow-600');
+                    currentMin = userGuess + 1;
+                }
+                lastGuessDistance = currentGuessDistance;
+                message.classList.remove('pulsate');
+                updateVisualizer();
+            }
+            guessHistoryList.appendChild(historyItem);
+            guessInput.value = '';
+        }
+
+        function giveHint() {
+            const hintType = Math.floor(Math.random() * 3);
+            let hintMessage = '';
+
+            if (hintType === 0) {
+                hintMessage = secretNumber % 2 === 0 ? "The secret number is even." : "The secret number is odd.";
+            } else if (hintType === 1) {
+                if (secretNumber % 10 === 0) {
+                    hintMessage = "The secret number is a multiple of 10.";
+                } else if (secretNumber % 5 === 0) {
+                    hintMessage = "The secret number is a multiple of 5.";
+                } else {
+                    hintMessage = "The secret number is not a multiple of 5 or 10.";
+                }
+            } else {
+                const midpoint = Math.floor((maxNumber + minNumber) / 2);
+                if (secretNumber <= midpoint) {
+                    hintMessage = `The secret number is between ${minNumber} and ${midpoint}.`;
+                } else {
+                    hintMessage = `The secret number is between ${midpoint + 1} and ${maxNumber}.`;
+                }
+            }
+            showModal("Hint", hintMessage);
+        }
+
+        function giveUp() {
+            showMessage(`The secret number was ${secretNumber}.`, 'text-red-600');
+            showModal('Game Over', `You gave up. The secret number was ${secretNumber}.`);
+            guessInput.disabled = true;
+            guessButton.disabled = true;
+            hintButton.disabled = true;
+            giveUpButton.disabled = true;
+            controls.classList.remove('hidden');
+            giveUpButton.classList.add('hidden');
+            winningStreak = 0;
+            saveStreak();
+            updateStreakDisplay();
+        }
+
+        function toggleMode() {
+            document.body.classList.toggle('dark');
+            const isDarkMode = document.body.classList.contains('dark');
+            localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+            sunIcon.classList.toggle('hidden', isDarkMode);
+            moonIcon.classList.toggle('hidden', !isDarkMode);
+        }
+
+        guessButton.addEventListener('click', checkGuess);
+        guessInput.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                checkGuess();
+            }
+        });
+
+        hintButton.addEventListener('click', giveHint);
+        newGameButton.addEventListener('click', newGame);
+        giveUpButton.addEventListener('click', giveUp);
+        resetHighScoreButton.addEventListener('click', resetHighScore);
+        resetStatsButton.addEventListener('click', resetAllStats);
+        minRangeInput.addEventListener('change', newGame);
+        maxRangeInput.addEventListener('change', newGame);
+        modalCloseButton.addEventListener('click', () => {
+            modalContainer.classList.add('hidden');
+        });
+        modeToggle.addEventListener('click', toggleMode);
+
+        window.onload = function() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark');
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+            } else {
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            }
+            createParticles();
+            loadStats();
+            updateStatsDisplay();
+            newGame();
+        };
+    </script>
+</body>
+</html>
